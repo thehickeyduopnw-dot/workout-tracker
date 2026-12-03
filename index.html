@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workout Tracker</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ── Login ─────────────────────────────────────────────────────────── -->
+<section id="view-login" class="view">
+  <div class="card login-card">
+    <div class="logo">🏋️</div>
+    <h1>Workout Tracker</h1>
+    <p class="muted">Sign in to see your workouts.</p>
+    <form id="login-form">
+      <label>Email
+        <input type="email" id="login-email" autocomplete="email" required>
+      </label>
+      <label>Password
+        <input type="password" id="login-password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="btn primary big" id="login-btn">Sign in</button>
+      <p id="login-error" class="error" hidden></p>
+    </form>
+    <p class="muted small">Accounts are created by Sean in the Supabase dashboard — there is no public sign-up.</p>
+  </div>
+</section>
+
+<!-- ── App shell ─────────────────────────────────────────────────────── -->
+<div id="view-app" class="view" hidden>
+  <header class="topbar">
+    <div>
+      <div class="topbar-title">Workout Tracker</div>
+      <div class="topbar-sub" id="whoami"></div>
+    </div>
+    <button class="btn ghost" id="logout-btn">Sign out</button>
+  </header>
+
+  <!-- Client view -->
+  <main id="view-client" hidden>
+    <div class="row between">
+      <h2 id="client-day-label">Today</h2>
+      <input type="date" id="client-day-picker">
+    </div>
+    <div id="client-workouts"></div>
+
+    <section class="card" id="client-nutrition">
+      <div class="row between">
+        <h2 style="margin:0">Nutrition</h2>
+        <span class="muted small">Targets set by Bethany</span>
+      </div>
+      <div id="nutrition-totals"></div>
+      <div class="section-title">Quick add</div>
+      <div id="nutrition-saved" class="row wrap"></div>
+      <div class="section-title">Meals</div>
+      <div id="nutrition-meals"></div>
+      <div class="row end"><button class="btn primary" id="add-meal-btn">+ Add meal</button></div>
+    </section>
+  </main>
+
+  <!-- Trainer view -->
+  <main id="view-trainer" hidden>
+    <div class="tabs">
+      <button class="tab active" data-tab="workouts">Workouts</button>
+      <button class="tab" data-tab="progress">Sean's progress</button>
+      <button class="tab" data-tab="nutrition">Nutrition</button>
+      <button class="tab" data-tab="notify">Notifications</button>
+    </div>
+
+    <section id="tab-workouts">
+      <div class="row between">
+        <h2>Workouts</h2>
+        <button class="btn primary" id="new-workout-btn">+ New workout</button>
+      </div>
+      <div id="trainer-workouts"></div>
+    </section>
+
+    <section id="tab-progress" hidden>
+      <h2>Sean's progress</h2>
+      <div class="row">
+        <label>Day <input type="date" id="progress-day-picker"></label>
+        <button class="btn" id="progress-refresh">Refresh</button>
+      </div>
+      <div id="progress-summary"></div>
+      <h3>Completion history</h3>
+      <div id="completion-history"></div>
+    </section>
+
+    <section id="tab-nutrition" hidden>
+      <h2>Sean's nutrition</h2>
+      <div class="row">
+        <label>Day <input type="date" id="nutrition-day-picker"></label>
+        <button class="btn" id="nutrition-refresh">Refresh</button>
+      </div>
+      <div id="nutrition-summary"></div>
+      <h3>Last 7 days</h3>
+      <div id="nutrition-week"></div>
+      <h3>Daily targets</h3>
+      <form id="targets-form" class="card">
+        <div class="macro-inputs">
+          <label>Calories
+            <input type="number" id="target-calories" min="0" step="1" required>
+          </label>
+          <label>Protein (g)
+            <input type="number" id="target-protein" min="0" step="1" required>
+          </label>
+          <label>Carbs (g)
+            <input type="number" id="target-carbs" min="0" step="1" required>
+          </label>
+          <label>Fat (g)
+            <input type="number" id="target-fat" min="0" step="1" required>
+          </label>
+        </div>
+        <p class="muted small">Sean sees these read-only in his nutrition view.</p>
+        <div class="row end">
+          <button type="submit" class="btn primary">Save targets</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-notify" hidden>
+      <h2>Completion notifications</h2>
+      <p class="muted">Turn this on so you get a push notification on this device the moment Sean finishes a workout.</p>
+      <button class="btn primary big" id="enable-push-btn">Enable notifications on this device</button>
+      <p id="push-status" class="muted"></p>
+      <p class="muted small">On iPhone, the app must be added to the Home Screen first (Share → Add to Home Screen), then opened from there — push works on iOS 16.4+.</p>
+    </section>
+  </main>
+</div>
+
+<!-- ── Trainer workout editor (modal) ────────────────────────────────── -->
+<dialog id="editor-dialog">
+  <form method="dialog" class="editor">
+    <h3 id="editor-title">Edit workout</h3>
+    <label>Workout title
+      <input type="text" id="editor-workout-title" required>
+    </label>
+    <div id="editor-exercises"></div>
+    <div class="row wrap">
+      <button type="button" class="btn" data-add-section="Warm up">+ Warm up exercise</button>
+      <button type="button" class="btn" data-add-section="Working sets">+ Working set exercise</button>
+      <button type="button" class="btn" data-add-section="Cool down">+ Cool down exercise</button>
+    </div>
+    <p id="editor-error" class="error" hidden></p>
+    <div class="row end">
+      <button type="button" class="btn ghost" id="editor-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="editor-save">Save workout</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ── Client meal editor (modal) ────────────────────────────────────── -->
+<dialog id="meal-dialog">
+  <form method="dialog" class="editor">
+    <h3 id="meal-dialog-title">Add meal</h3>
+    <label>Meal name
+      <input type="text" id="meal-name" required>
+    </label>
+    <div class="macro-inputs">
+      <label>Calories
+        <input type="number" id="meal-calories" min="0" step="1" required>
+      </label>
+      <label>Protein (g)
+        <input type="number" id="meal-protein" min="0" step="1" required>
+      </label>
+      <label>Carbs (g)
+        <input type="number" id="meal-carbs" min="0" step="1" required>
+      </label>
+      <label>Fat (g)
+        <input type="number" id="meal-fat" min="0" step="1" required>
+      </label>
+    </div>
+    <label class="checkline" id="meal-save-row">
+      <input type="checkbox" id="meal-save-quick"> Also save to quick-add
+    </label>
+    <p id="meal-error" class="error" hidden></p>
+    <div class="row end">
+      <button type="button" class="btn ghost" id="meal-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="meal-save">Save meal</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
